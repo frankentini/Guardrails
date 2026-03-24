@@ -41,6 +41,29 @@ _FIRST_CAP_PATTERN = re.compile("(.)([A-Z][a-z0-9]+)")
 _ALL_CAP_PATTERN = re.compile("([a-z0-9])([A-Z])")
 
 
+def normalize_message_content(content: Any) -> str:
+    """Normalize OpenAI multi-part content format to a plain string.
+
+    The OpenAI chat completions API allows message content to be either a string
+    or a list of content parts (e.g. [{"type": "text", "text": "Hello"}]).
+    This function extracts and concatenates the text parts, returning a plain
+    string suitable for downstream processing.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_parts = []
+        for part in content:
+            if isinstance(part, dict) and part.get("type") == "text":
+                text_parts.append(part.get("text", ""))
+            elif isinstance(part, str):
+                text_parts.append(part)
+        return "\n".join(text_parts) if text_parts else str(content)
+    if content is None:
+        return ""
+    return str(content)
+
+
 def init_random_seed(seed: int) -> None:
     """Init random generator with seed."""
     global secure_random

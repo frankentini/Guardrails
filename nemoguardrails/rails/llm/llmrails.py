@@ -100,6 +100,7 @@ from nemoguardrails.utils import (
     get_or_create_event_loop,
     new_event_dict,
     new_uuid,
+    normalize_message_content,
 )
 
 log = logging.getLogger(__name__)
@@ -602,6 +603,15 @@ class LLMRails:
             # TODO: Move this to separate function once more types of messages are supported.
             for idx in range(p, len(messages)):
                 msg = messages[idx]
+
+                # Normalize multi-part content (OpenAI spec) to plain string
+                # for roles that expect text. This prevents TypeError crashes
+                # downstream when content is a list of parts.
+                if msg["role"] in ("user", "assistant") and isinstance(
+                    msg.get("content"), list
+                ):
+                    msg = {**msg, "content": normalize_message_content(msg["content"])}
+
                 if msg["role"] == "user":
                     events.append(
                         {
@@ -691,6 +701,11 @@ class LLMRails:
         else:
             for idx in range(len(messages)):
                 msg = messages[idx]
+
+                # Normalize multi-part content (OpenAI spec) to plain string
+                if msg["role"] == "user" and isinstance(msg.get("content"), list):
+                    msg = {**msg, "content": normalize_message_content(msg["content"])}
+
                 if msg["role"] == "user":
                     events.append(
                         {
